@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Hit, Stay</title>
-<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<title>Hit, Stay — Online Çok Oyunculu</title>
+<script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
 <style>
   :root {
     --bg: #0f172a;
@@ -19,115 +19,117 @@
     --card-bg: #f8fafc;
     --card-text: #0f172a;
   }
-  * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+  * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; user-select: none; }
   body {
     margin: 0; background: var(--bg); color: var(--text);
     display: flex; flex-direction: column; align-items: center; min-height: 100vh; padding: 14px;
   }
-  .hidden-screen { display: none !important; }
+  .container { width: 100%; max-width: 920px; display: flex; flex-direction: column; gap: 12px; }
 
   /* Lobi Ekranı */
-  .lobby-card {
-    background: var(--panel); border: 1px solid var(--border); border-radius: 16px;
-    padding: 24px; display: flex; flex-direction: column; gap: 14px; max-width: 440px; width: 100%; margin: 28px auto;
+  .lobby-box {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+    padding: 24px; max-width: 440px; width: 100%; margin: 28px auto;
+    display: flex; flex-direction: column; gap: 14px;
   }
-  .lobby-title { margin: 0; font-size: 1.5rem; color: var(--accent); text-align: center; font-weight: 800; }
-  .input-group { display: flex; flex-direction: column; gap: 5px; }
+  .lobby-title { font-size: 1.55rem; font-weight: 800; color: var(--accent); text-align: center; margin: 0 0 4px; }
+  .input-group { display: flex; flex-direction: column; gap: 6px; }
   .input-group label { font-size: 0.85rem; color: var(--muted); font-weight: 600; }
   input[type="text"] {
-    padding: 11px 14px; border-radius: 8px; border: 1px solid var(--border);
-    background: #0f172a; color: white; font-size: 1rem; outline: none;
+    padding: 11px 12px; border-radius: 8px; border: 1px solid var(--border);
+    background: #0f172a; color: var(--text); font-size: 0.95rem; outline: none;
   }
   input[type="text"]:focus { border-color: var(--accent); }
-  .error-text { color: var(--red); font-size: 0.82rem; font-weight: 600; min-height: 16px; }
-  .divider { text-align: center; color: var(--muted); font-size: 0.78rem; margin: 2px 0; }
-  .room-code-box {
-    background: #0f172a; border: 1px dashed var(--accent); padding: 11px; border-radius: 8px;
-    text-align: center; font-size: 1.2rem; font-weight: 800; color: var(--accent); letter-spacing: 2px;
-    cursor: pointer; user-select: all;
+  .error-text { color: var(--red); font-size: 0.82rem; font-weight: 600; min-height: 18px; }
+  .divider { text-align: center; color: var(--muted); font-size: 0.82rem; }
+  .room-code-display {
+    background: #0f172a; border: 1px dashed var(--accent); padding: 12px;
+    border-radius: 8px; text-align: center; font-size: 1.25rem; font-weight: 800;
+    letter-spacing: 2px; color: var(--accent); cursor: pointer;
   }
   .lobby-players {
-    background: #0f172a; border: 1px solid var(--border); border-radius: 8px; padding: 10px;
-    display: flex; flex-direction: column; gap: 6px;
+    background: #0f172a; border: 1px solid var(--border); border-radius: 8px;
+    padding: 10px 14px; display: flex; flex-direction: column; gap: 6px;
   }
-  .lobby-player-item {
-    display: flex; justify-content: space-between; align-items: center;
-    padding: 6px 10px; background: #1e293b; border-radius: 6px; font-size: 0.9rem;
-  }
+  .lobby-player-item { font-size: 0.9rem; display: flex; justify-content: space-between; }
 
-  /* Oyun Ekranı */
-  .container { width: 100%; max-width: 960px; display: flex; flex-direction: column; gap: 12px; }
+  /* Üst Bilgi Çubuğu */
   .top-bar {
-    display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px;
-    background: var(--panel); padding: 10px 12px; border-radius: 12px; border: 1px solid var(--border);
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
+    background: var(--panel); padding: 10px 14px; border-radius: 12px; border: 1px solid var(--border);
     align-items: center;
   }
   .stat-box { text-align: center; }
-  .stat-label { font-size: 0.7rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; }
+  .stat-label { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
   .stat-val { font-size: 1.25rem; font-weight: 800; margin-top: 2px; }
-  .target-val { color: var(--accent); font-size: 1.5rem; }
+  .target-val { color: var(--accent); font-size: 1.55rem; }
   .pot-val { color: var(--green); }
-  .sound-btn {
-    background: #0f172a; border: 1px solid var(--border); color: var(--text);
-    padding: 8px 10px; border-radius: 8px; font-size: 0.82rem; font-weight: 700; cursor: pointer;
-  }
-  .sound-btn:hover { border-color: var(--accent); }
 
-  /* Masa */
+  /* Masa ve Oyuncular */
+  .table-area {
+    background: radial-gradient(circle at center, #1e293b 0%, #0f172a 100%);
+    border: 2px solid var(--border); border-radius: 16px; padding: 14px;
+    display: flex; flex-direction: column; gap: 14px;
+  }
   .opponents-grid {
-    display: grid; grid-template-columns: repeat(auto-fit, minmax(205px, 1fr)); gap: 10px;
+    display: flex; flex-wrap: wrap; gap: 10px; justify-content: center;
   }
-  .player-zone {
-    display: flex; flex-direction: column; align-items: center; gap: 8px;
-    padding: 10px 12px; border-radius: 12px; background: rgba(30, 41, 59, 0.75);
-    border: 2px solid var(--border); transition: border-color 0.2s, opacity 0.2s;
+  .player-card-box {
+    background: rgba(15, 23, 42, 0.75); border: 1px solid var(--border);
+    border-radius: 12px; padding: 10px 12px; min-width: 210px; flex: 1; max-width: 320px;
+    display: flex; flex-direction: column; gap: 6px; transition: 0.2s;
   }
-  .player-zone.active-turn { border-color: var(--accent); box-shadow: 0 0 12px rgba(245, 158, 11, 0.25); }
-  .player-zone.folded-zone { opacity: 0.42; }
-  .player-zone.my-zone { background: rgba(15, 23, 42, 0.92); }
+  .player-card-box.my-box {
+    max-width: 100%; border-color: #475569; background: rgba(15, 23, 42, 0.9);
+  }
+  .player-card-box.active-turn {
+    border: 2px solid var(--accent); box-shadow: 0 0 16px rgba(245, 158, 11, 0.28);
+  }
+  .player-card-box.folded { opacity: 0.48; }
+  .p-header {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 0.88rem; border-bottom: 1px solid rgba(255,255,255,0.06); padding-bottom: 4px;
+  }
+  .p-name { font-weight: 700; display: flex; align-items: center; gap: 6px; }
+  .p-badge {
+    font-size: 0.68rem; padding: 2px 6px; border-radius: 4px; font-weight: 700;
+    background: #334155; color: #e2e8f0;
+  }
+  .p-badge.turn { background: var(--accent); color: #0f172a; }
+  .p-badge.stay { background: #065f46; color: #6ee7b7; }
+  .p-badge.fold { background: #7f1d1d; color: #fca5a5; }
+  .p-sub { font-size: 0.78rem; color: var(--muted); display: flex; justify-content: space-between; }
 
-  .zone-header {
-    width: 100%; display: flex; justify-content: space-between; align-items: center;
-    font-size: 0.86rem; color: var(--text); flex-wrap: wrap; gap: 4px;
-  }
-  .zone-sub {
-    width: 100%; display: flex; justify-content: space-between; align-items: center;
-    font-size: 0.78rem; color: var(--muted);
-  }
-  .cards-row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; min-height: 78px; }
-  
+  .cards-row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; min-height: 82px; padding-top: 4px; }
   .card {
-    width: 54px; height: 76px; border-radius: 7px; background: var(--card-bg); color: var(--card-text);
-    display: flex; align-items: center; justify-content: center;
-    font-size: 1.4rem; font-weight: 800; box-shadow: 0 3px 8px rgba(0,0,0,0.4);
-    position: relative; transition: transform 0.2s; user-select: none;
+    width: 56px; height: 80px; border-radius: 7px; background: var(--card-bg); color: var(--card-text);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    font-size: 1.35rem; font-weight: 800; box-shadow: 0 3px 8px rgba(0,0,0,0.4);
+    position: relative; transition: transform 0.15s;
   }
-  .my-zone .card { width: 64px; height: 90px; font-size: 1.55rem; }
-  .card.selectable { cursor: pointer; border: 3px solid var(--accent); animation: pulse 1.5s infinite; }
-  .card.selectable:hover { transform: translateY(-6px); }
-  @keyframes pulse {
-    0% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.6); }
-    70% { box-shadow: 0 0 0 8px rgba(245, 158, 11, 0); }
-    100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0); }
-  }
+  .card.selectable { cursor: pointer; border: 3px solid var(--accent); }
+  .card.selectable:hover { transform: translateY(-5px); }
   .card.hidden {
     background: repeating-linear-gradient(45deg, #334155, #334155 7px, #1e293b 7px, #1e293b 14px);
     color: var(--muted); border: 2px solid #475569;
   }
-  .card-dot {
-    position: absolute; top: 5px; right: 5px; width: 7px; height: 7px;
-    border-radius: 50%; background: var(--green);
+  .card-tag {
+    position: absolute; top: 3px; right: 4px; font-size: 0.58rem; font-weight: 800;
+    padding: 1px 4px; border-radius: 3px; text-transform: uppercase;
   }
+  .tag-open { background: #dcfce7; color: #166534; }
+  .tag-closed { background: #e2e8f0; color: #334155; }
   .neg { color: var(--red); }
 
+  /* Kontroller */
   .controls {
-    background: var(--panel); padding: 14px 16px; border-radius: 12px; border: 1px solid var(--border);
-    display: flex; flex-direction: column; gap: 11px; align-items: center;
+    background: var(--panel); padding: 14px; border-radius: 12px; border: 1px solid var(--border);
+    display: flex; flex-direction: column; gap: 10px; align-items: center;
   }
-  .status-msg { font-size: 1rem; font-weight: 600; text-align: center; color: #f1f5f9; line-height: 1.4; }
-  .btn-group { display: flex; gap: 9px; flex-wrap: wrap; justify-content: center; align-items: center; }
+  .status-msg { font-size: 0.98rem; font-weight: 600; text-align: center; color: #f1f5f9; }
+  .btn-group { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; align-items: center; }
   button {
-    padding: 9px 16px; border: none; border-radius: 8px; font-size: 0.9rem; font-weight: 700;
+    padding: 9px 15px; border: none; border-radius: 8px; font-size: 0.88rem; font-weight: 700;
     cursor: pointer; transition: 0.15s; background: #334155; color: white;
   }
   button:hover:not(:disabled) { background: #475569; }
@@ -136,203 +138,74 @@
   .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
   .btn-green { background: var(--green); color: #0f172a; }
   .btn-red { background: var(--red); color: white; }
-
-  .bet-slider-box {
-    display: flex; align-items: center; gap: 8px;
-    background: #0f172a; padding: 5px 11px; border-radius: 8px; border: 1px solid var(--border);
-  }
-  .tag {
-    font-size: 0.65rem; padding: 2px 6px; border-radius: 10px;
-    font-weight: 700; margin-left: 5px; text-transform: uppercase;
-  }
-  .tag-stay { background: #334155; color: #fbbf24; }
-  .tag-first { background: #065f46; color: #6ee7b7; }
-  .tag-fold { background: #7f1d1d; color: #fca5a5; }
-  .tag-out { background: #475569; color: #cbd5e1; }
+  .btn-sm { padding: 6px 12px; font-size: 0.8rem; }
+  .hidden-el { display: none !important; }
 </style>
 </head>
 <body>
 
-<!-- LOBİ EKRANI -->
-<div class="lobby-card" id="lobbyScreen">
-  <div class="lobby-title">🎲 Hit, Stay</div>
+<div class="container">
+  <!-- SADE LOBİ EKRANI -->
+  <div id="lobbyScreen" class="lobby-box">
+    <h1 class="lobby-title">HIT, STAY</h1>
 
-  <div class="input-group">
-    <label for="nickInput">İsminiz</label>
-    <input type="text" id="nickInput" placeholder="İsminizi girin..." maxlength="15" oninput="clearNickError()">
-    <div class="error-text" id="nickError"></div>
+    <div class="input-group">
+      <label>Nickname</label>
+      <input type="text" id="nickInput" placeholder="İsminizi girin..." maxlength="16" autocomplete="off">
+      <div class="error-text" id="nickError"></div>
+    </div>
+
+    <button class="btn-primary" id="createRoomBtn" onclick="createRoom()">Oda Kur</button>
+
+    <div id="hostWaitArea" class="hidden-el" style="display:flex; flex-direction:column; gap:10px;">
+      <div class="room-code-display" id="roomCodeBox" onclick="copyRoomCode()" title="Kopyalamak için tıkla">----</div>
+      <div style="font-size:0.78rem; color:var(--muted); text-align:center;">Kodu arkadaşlarına gönder (Kopyalamak için tıkla)</div>
+      <div class="lobby-players" id="lobbyPlayerList"></div>
+      <button class="btn-green" id="startGameBtn" onclick="hostStartGame()" disabled>Oyunu Başlat (En az 2 kişi)</button>
+    </div>
+
+    <div class="divider">veya</div>
+
+    <div style="display:flex; gap:8px;">
+      <input type="text" id="joinCodeInput" placeholder="Oda Kodu" style="flex:1; text-transform:uppercase;">
+      <button class="btn-primary" onclick="joinRoom()">Odaya Katıl</button>
+    </div>
+    <div class="error-text" id="connError"></div>
   </div>
 
-  <button class="btn-primary" id="createRoomBtn" onclick="createRoom()">Oda Kur</button>
-
-  <div id="hostWaitingBox" class="hidden-screen" style="display:flex; flex-direction:column; gap:10px;">
-    <div class="room-code-box" id="roomCodeDisplay" onclick="copyRoomCode()" title="Kopyalamak için tıkla">...</div>
-    <div class="lobby-players" id="hostLobbyPlayers"></div>
-    <button class="btn-green" id="startMatchFromLobbyBtn" onclick="hostStartMatch()" disabled>Oyunu Başlat (En Az 2 Kişi)</button>
-  </div>
-
-  <div id="guestWaitingBox" class="hidden-screen" style="display:flex; flex-direction:column; gap:10px;">
-    <div style="font-size:0.88rem; color:var(--green); text-align:center; font-weight:600;">Kurucunun başlatması bekleniyor...</div>
-    <div class="lobby-players" id="guestLobbyPlayers"></div>
-  </div>
-
-  <div id="joinSection">
-    <div class="divider">— VEYA —</div>
-    <div class="input-group" style="margin-bottom:10px;">
-      <label for="joinCodeInput">Oda Kodu</label>
-      <input type="text" id="joinCodeInput" placeholder="Oda kodunu girin..." style="text-transform:uppercase;">
+  <!-- OYUN EKRANI -->
+  <div id="gameScreen" class="hidden-el" style="display:flex; flex-direction:column; gap:12px;">
+    <div class="top-bar">
+      <div class="stat-box">
+        <div class="stat-label">Tur • Mecburi Bahis</div>
+        <div class="stat-val" id="roundStat">Tur 1 • 1 Fiş</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Hedef Zar (d12)</div>
+        <div class="stat-val target-val" id="targetStat">-</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Ortadaki Pot</div>
+        <div class="stat-val pot-val" id="potStat">0</div>
+      </div>
+      <div class="stat-box">
+        <button class="btn-sm" id="soundBtn" onclick="toggleSound()">🔊 Ses Açık</button>
+      </div>
     </div>
-    <button class="btn-green" style="width:100%;" id="joinRoomBtn" onclick="joinRoom()">Odaya Katıl</button>
-    <div class="error-text" id="joinError" style="text-align:center; margin-top:6px;"></div>
-  </div>
-</div>
 
-<!-- OYUN EKRANI -->
-<div class="container hidden-screen" id="gameScreen">
-  <div class="top-bar">
-    <div class="stat-box">
-      <div class="stat-label" id="myNickLabel">Fişin</div>
-      <div class="stat-val" id="myChips">20</div>
+    <div class="table-area">
+      <div class="opponents-grid" id="opponentsGrid"></div>
+      <div id="myPlayerArea"></div>
     </div>
-    <div class="stat-box">
-      <div class="stat-label">Hedef</div>
-      <div class="stat-val target-val" id="targetVal">-</div>
-    </div>
-    <div class="stat-box">
-      <div class="stat-label">Pot</div>
-      <div class="stat-val pot-val" id="potVal">0</div>
-    </div>
-    <div class="stat-box">
-      <div class="stat-label" id="roundAnteLabel">Tur 1 • Ante 1</div>
-      <div class="stat-val" style="font-size:1rem; color:var(--muted);" id="deckBadge">Deste: 35</div>
-    </div>
-    <div class="stat-box">
-      <button class="sound-btn" id="soundToggleBtn" onclick="toggleSound()">🔊 Ses Açık</button>
-    </div>
-  </div>
 
-  <!-- Rakipler Alanı -->
-  <div class="opponents-grid" id="opponentsGrid"></div>
-
-  <!-- Senin Alanın -->
-  <div class="player-zone my-zone" id="myZoneBox">
-    <div class="zone-header">
-      <span><strong id="myZoneTitle">Sen</strong><span id="myTags"></span></span>
-      <span id="myInfo" style="color:var(--muted); font-size:0.82rem;">Toplam: 0</span>
+    <div class="controls">
+      <div class="status-msg" id="statusMsg">Hazırlanıyor...</div>
+      <div class="btn-group" id="actionButtons"></div>
     </div>
-    <div class="cards-row" id="myCards"></div>
-  </div>
-
-  <div class="controls">
-    <div class="status-msg" id="statusMsg">Hazırlanıyor...</div>
-    <div class="btn-group" id="actionButtons"></div>
   </div>
 </div>
 
 <script>
-// --- WEB AUDIO SES MOTORU ---
-let soundEnabled = true;
-let audioCtx = null;
-
-function ensureAudio() {
-  if (!audioCtx) {
-    const AudioContext = window.AudioContext || window.webkitAudioContext;
-    if (AudioContext) audioCtx = new AudioContext();
-  }
-  if (audioCtx && audioCtx.state === 'suspended') {
-    audioCtx.resume();
-  }
-}
-
-function toggleSound() {
-  soundEnabled = !soundEnabled;
-  document.getElementById('soundToggleBtn').textContent = soundEnabled ? '🔊 Ses Açık' : '🔇 Ses Kapalı';
-  if (soundEnabled) {
-    ensureAudio();
-    playSound('turn');
-  }
-}
-
-function playSound(type) {
-  if (!soundEnabled) return;
-  ensureAudio();
-  if (!audioCtx) return;
-
-  const now = audioCtx.currentTime;
-
-  if (type === 'card') {
-    // Kısa kağıt/kart sesi
-    const osc = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(320, now);
-    osc.frequency.exponentialRampToValueAtTime(110, now + 0.08);
-    gain.gain.setValueAtTime(0.18, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
-    osc.connect(gain);
-    gain.connect(audioCtx.destination);
-    osc.start(now);
-    osc.stop(now + 0.08);
-  } else if (type === 'chip') {
-    // Fiş şıngırtısı
-    [980, 1420].forEach((freq, i) => {
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq, now + i * 0.04);
-      gain.gain.setValueAtTime(0.14, now + i * 0.04);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.04 + 0.14);
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      osc.start(now + i * 0.04);
-      osc.stop(now + i * 0.04 + 0.14);
-    });
-  } else if (type === 'dice') {
-    // Zar yuvarlanma tıkırtıları
-    for (let i = 0; i < 4; i++) {
-      const t = now + i * 0.055;
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.type = 'square';
-      osc.frequency.setValueAtTime(220 + i * 60, t);
-      gain.gain.setValueAtTime(0.09, t);
-      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.04);
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      osc.start(t);
-      osc.stop(t + 0.04);
-    }
-  } else if (type === 'turn') {
-    // Sıra bildirimi zili
-    const osc = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(587.33, now);
-    osc.frequency.setValueAtTime(880, now + 0.09);
-    gain.gain.setValueAtTime(0.14, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
-    osc.connect(gain);
-    gain.connect(audioCtx.destination);
-    osc.start(now);
-    osc.stop(now + 0.28);
-  } else if (type === 'win') {
-    // Tur/Maç kazanma akoru
-    [523.25, 659.25, 783.99].forEach((freq, i) => {
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(freq, now + i * 0.08);
-      gain.gain.setValueAtTime(0.16, now + i * 0.08);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.35);
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      osc.start(now + i * 0.08);
-      osc.stop(now + i * 0.08 + 0.35);
-    });
-  }
-}
-
-// --- OYUN DEĞİŞKENLERİ ---
 const DECK_TEMPLATE = [
   7,
   6, 6,
@@ -348,225 +221,214 @@ let peer = null;
 let isHost = false;
 let myId = '';
 let myNick = '';
+let connections = {};
 let hostConn = null;
-let guestConns = {};
-let prevTurnState = false;
-let prevRoundNum = 0;
-let prevPot = 0;
+let soundEnabled = true;
 
 let state = {
   started: false,
-  players: [], // { id, nick, chips, hand, opened, folded, stayed, eliminated, roundBet, actedInBet }
+  round: 0,
+  ante: 1,
+  target: 0,
+  pot: 0,
+  phase: 'LOBBY',
+  players: [],
   deck: [],
   discard: [],
-  pot: 0,
-  target: 0,
-  phase: 'LOBBY', // LOBBY, IDLE, CHOOSE_OPEN, BET_1, HIT_LOOP, BET_2, MATCH_OVER
-  turnIdx: 0,
-  firstActorIdx: 0,
+  firstSeatIdx: 0,
+  turnSeatIdx: 0,
   highestBet: 0,
-  showdownReveal: false,
-  roundNumber: 0,
-  currentAnte: 1,
-  bannerMsg: '',
-  lastSfx: ''
+  lastRaiserIdx: -1,
+  statusText: '',
+  revealAll: false
 };
 
-function clearNickError() {
-  document.getElementById('nickError').textContent = '';
+// Web Audio API Ses Efektleri
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+function playTone(freq, type, dur, vol = 0.1) {
+  if (!soundEnabled) return;
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+  gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start();
+  osc.stop(audioCtx.currentTime + dur);
+}
+function sfxCard() { playTone(520, 'triangle', 0.08, 0.09); }
+function sfxChip() { playTone(1250, 'sine', 0.08, 0.11); setTimeout(() => playTone(1560, 'sine', 0.08, 0.08), 45); }
+function sfxDice() { [310, 430, 370, 590].forEach((f, i) => setTimeout(() => playTone(f, 'square', 0.05, 0.05), i * 60)); }
+function sfxTurn() { playTone(880, 'sine', 0.12, 0.09); }
+function sfxWin() { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => playTone(f, 'triangle', 0.16, 0.11), i * 85)); }
+
+function toggleSound() {
+  soundEnabled = !soundEnabled;
+  document.getElementById('soundBtn').textContent = soundEnabled ? '🔊 Ses Açık' : '🔇 Ses Kapalı';
 }
 
 function validateNick() {
   const val = document.getElementById('nickInput').value.trim();
+  const err = document.getElementById('nickError');
   if (!val) {
-    document.getElementById('nickError').textContent = 'Lütfen oyuna başlamak için isminizi girin.';
-    document.getElementById('nickInput').focus();
+    err.textContent = 'Lütfen oyuna başlamak için isminizi girin.';
     return null;
   }
+  err.textContent = '';
   return val;
 }
 
-function generateShortId() {
+function generateRoomCode() {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  let res = 'HS-';
+  let res = '';
   for (let i = 0; i < 5; i++) res += chars[Math.floor(Math.random() * chars.length)];
   return res;
 }
 
-function createRoom() {
-  const validName = validateNick();
-  if (!validName) return;
+function copyRoomCode() {
+  const code = document.getElementById('roomCodeBox').textContent;
+  navigator.clipboard?.writeText(code);
+  const el = document.getElementById('roomCodeBox');
+  const old = el.textContent;
+  el.textContent = 'KOPYALANDI!';
+  setTimeout(() => el.textContent = old, 1000);
+}
 
-  ensureAudio();
-  myNick = validName;
+// ODA KURMA
+function createRoom() {
+  const nick = validateNick();
+  if (!nick) return;
+  myNick = nick;
   isHost = true;
 
-  document.getElementById('createRoomBtn').disabled = true;
-  document.getElementById('nickInput').disabled = true;
-  document.getElementById('joinSection').classList.add('hidden-screen');
-  document.getElementById('hostWaitingBox').classList.remove('hidden-screen');
+  const code = generateRoomCode();
+  peer = new Peer('HITSTAY-' + code);
 
-  const roomId = generateShortId();
-  peer = new Peer(roomId);
-
-  peer.on('open', (id) => {
+  peer.on('open', id => {
     myId = id;
-    document.getElementById('roomCodeDisplay').textContent = id;
-    state.players = [{
-      id: myId, nick: myNick, chips: 20, hand: [],
-      opened: false, folded: false, stayed: false, eliminated: false, roundBet: 0, actedInBet: false
-    }];
+    document.getElementById('createRoomBtn').disabled = true;
+    document.getElementById('hostWaitArea').classList.remove('hidden-el');
+    document.getElementById('roomCodeBox').textContent = code;
+    state.players = [{ id: myId, nick: myNick, chips: 20, hand: [], folded: false, stayed: false, roundBet: 0, choseOpen: false }];
     updateLobbyUI();
   });
 
-  peer.on('connection', (conn) => {
-    conn.on('open', () => {
-      if (state.started || state.players.length >= 5) {
-        conn.send({ type: 'REJECT', reason: state.started ? 'Oyun zaten başladı.' : 'Oda dolu (Maksimum 5 kişi).' });
-        setTimeout(() => conn.close(), 300);
-        return;
-      }
-      guestConns[conn.peer] = conn;
-    });
-
-    conn.on('data', (data) => {
-      if (data.type === 'JOIN_REQ') {
-        if (state.started || state.players.length >= 5) return;
-        state.players.push({
-          id: conn.peer, nick: data.nick, chips: 20, hand: [],
-          opened: false, folded: false, stayed: false, eliminated: false, roundBet: 0, actedInBet: false
-        });
-        playSound('turn');
-        updateLobbyUI();
-        broadcastLobby();
-      } else if (data.type === 'ACTION') {
-        handlePlayerAction(conn.peer, data.action);
-      }
-    });
-
+  peer.on('connection', conn => {
+    conn.on('data', data => handleClientMessage(conn, data));
     conn.on('close', () => {
-      delete guestConns[conn.peer];
+      delete connections[conn.peer];
       if (!state.started) {
         state.players = state.players.filter(p => p.id !== conn.peer);
         updateLobbyUI();
         broadcastLobby();
-      } else {
-        const p = state.players.find(pl => pl.id === conn.peer);
-        if (p && !p.eliminated) {
-          p.eliminated = true;
-          p.folded = true;
-          state.bannerMsg = `<strong>${p.nick}</strong> ayrıldı.`;
-          checkTurnAfterDisconnect(conn.peer);
-          broadcastGameState();
-        }
       }
     });
   });
 
-  peer.on('error', (err) => {
-    document.getElementById('nickError').textContent = 'Bağlantı hatası: ' + err.type;
+  peer.on('error', err => {
+    document.getElementById('connError').textContent = 'Bağlantı hatası: ' + err.type;
   });
 }
 
-function copyRoomCode() {
-  const code = document.getElementById('roomCodeDisplay').textContent;
-  navigator.clipboard.writeText(code);
-  const el = document.getElementById('roomCodeDisplay');
-  const old = el.textContent;
-  el.textContent = 'KOPYALANDI';
-  setTimeout(() => el.textContent = old, 800);
+// ODAYA KATILMA
+function joinRoom() {
+  const nick = validateNick();
+  if (!nick) return;
+  const code = document.getElementById('joinCodeInput').value.trim().toUpperCase();
+  if (!code) {
+    document.getElementById('connError').textContent = 'Lütfen oda kodunu girin.';
+    return;
+  }
+  myNick = nick;
+  isHost = false;
+
+  peer = new Peer();
+  peer.on('open', id => {
+    myId = id;
+    hostConn = peer.connect('HITSTAY-' + code);
+    hostConn.on('open', () => {
+      hostConn.send({ type: 'JOIN', nick: myNick });
+      document.getElementById('connError').textContent = 'Odaya bağlanıldı, kurucunun başlatması bekleniyor...';
+    });
+    hostConn.on('data', data => {
+      if (data.type === 'LOBBY') {
+        document.getElementById('connError').textContent = `Odadasın! Oyuncular (${data.players.length}/5): ` + data.players.map(p => p.nick).join(', ');
+      } else if (data.type === 'STATE') {
+        renderClientState(data.payload);
+      } else if (data.type === 'SFX') {
+        playSfxByName(data.name);
+      } else if (data.type === 'ERROR') {
+        document.getElementById('connError').textContent = data.msg;
+      }
+    });
+  });
+}
+
+function playSfxByName(name) {
+  if (name === 'card') sfxCard();
+  else if (name === 'chip') sfxChip();
+  else if (name === 'dice') sfxDice();
+  else if (name === 'turn') sfxTurn();
+  else if (name === 'win') sfxWin();
+}
+
+function broadcastSfx(name) {
+  playSfxByName(name);
+  Object.values(connections).forEach(c => c.send({ type: 'SFX', name }));
 }
 
 function updateLobbyUI() {
-  const listEl = document.getElementById('hostLobbyPlayers');
-  listEl.innerHTML = state.players.map((p, i) => `
+  const list = document.getElementById('lobbyPlayerList');
+  list.innerHTML = state.players.map((p, i) => `
     <div class="lobby-player-item">
-      <span><strong>${i + 1}. ${p.nick}</strong></span>
-      <span style="color:var(--green); font-size:0.8rem;">Hazır</span>
+      <span>${i + 1}. <strong>${p.nick}</strong></span>
+      <span style="color:var(--muted);">${i === 0 ? 'Kurucu' : 'Hazır'}</span>
     </div>
   `).join('');
-
-  const startBtn = document.getElementById('startMatchFromLobbyBtn');
-  startBtn.disabled = (state.players.length < 2);
-  startBtn.textContent = state.players.length >= 2
-    ? `Oyunu Başlat (${state.players.length} Kişi)`
-    : `Oyunu Başlat (En Az 2 Kişi)`;
+  const btn = document.getElementById('startGameBtn');
+  btn.disabled = state.players.length < 2;
+  btn.textContent = `Oyunu Başlat (${state.players.length}/5 Oyuncu)`;
 }
 
 function broadcastLobby() {
-  const summary = state.players.map(p => ({ id: p.id, nick: p.nick }));
-  Object.values(guestConns).forEach(c => {
-    if (c.open) c.send({ type: 'LOBBY_SYNC', players: summary });
-  });
+  const list = state.players.map(p => ({ id: p.id, nick: p.nick }));
+  Object.values(connections).forEach(c => c.send({ type: 'LOBBY', players: list }));
 }
 
-function joinRoom() {
-  const validName = validateNick();
-  if (!validName) return;
-
-  const code = document.getElementById('joinCodeInput').value.trim().toUpperCase();
-  if (!code) {
-    document.getElementById('joinError').textContent = 'Lütfen oda kodunu girin.';
-    return;
+function handleClientMessage(conn, data) {
+  if (data.type === 'JOIN') {
+    if (state.started || state.players.length >= 5) {
+      conn.send({ type: 'ERROR', msg: 'Oda dolu veya oyun zaten başladı.' });
+      return;
+    }
+    connections[conn.peer] = conn;
+    state.players.push({
+      id: conn.peer, nick: data.nick, chips: 20, hand: [],
+      folded: false, stayed: false, roundBet: 0, choseOpen: false
+    });
+    updateLobbyUI();
+    broadcastLobby();
+  } else if (data.type === 'ACTION') {
+    processPlayerAction(conn.peer, data);
   }
-
-  ensureAudio();
-  myNick = validName;
-  isHost = false;
-  document.getElementById('createRoomBtn').disabled = true;
-  document.getElementById('joinRoomBtn').disabled = true;
-  document.getElementById('nickInput').disabled = true;
-  document.getElementById('joinError').style.color = '#fbbf24';
-  document.getElementById('joinError').textContent = 'Bağlanılıyor...';
-
-  peer = new Peer();
-  peer.on('open', (id) => {
-    myId = id;
-    hostConn = peer.connect(code);
-
-    hostConn.on('open', () => {
-      document.getElementById('joinSection').classList.add('hidden-screen');
-      document.getElementById('createRoomBtn').classList.add('hidden-screen');
-      document.getElementById('nickInput').parentElement.classList.add('hidden-screen');
-      document.getElementById('guestWaitingBox').classList.remove('hidden-screen');
-      hostConn.send({ type: 'JOIN_REQ', nick: myNick });
-    });
-
-    hostConn.on('data', (data) => {
-      if (data.type === 'REJECT') {
-        alert(data.reason);
-        location.reload();
-      } else if (data.type === 'LOBBY_SYNC') {
-        const listEl = document.getElementById('guestLobbyPlayers');
-        listEl.innerHTML = data.players.map((p, i) => `
-          <div class="lobby-player-item">
-            <span><strong>${i + 1}. ${p.nick}</strong></span>
-            <span style="color:var(--green); font-size:0.8rem;">Hazır</span>
-          </div>
-        `).join('');
-      } else if (data.type === 'STATE_SYNC') {
-        document.getElementById('lobbyScreen').classList.add('hidden-screen');
-        document.getElementById('gameScreen').classList.remove('hidden-screen');
-        renderClientView(data.view);
-      }
-    });
-
-    hostConn.on('close', () => {
-      alert('Oda kapandı.');
-      location.reload();
-    });
-  });
-
-  peer.on('error', () => {
-    document.getElementById('joinError').style.color = '#ef4444';
-    document.getElementById('joinError').textContent = 'Oda bulunamadı.';
-    document.getElementById('createRoomBtn').disabled = false;
-    document.getElementById('joinRoomBtn').disabled = false;
-    document.getElementById('nickInput').disabled = false;
-  });
 }
 
-// --- HOST OYUN MOTORU ---
+function sendAction(payload) {
+  if (isHost) {
+    processPlayerAction(myId, payload);
+  } else {
+    hostConn.send({ type: 'ACTION', ...payload });
+  }
+}
+
+function initDeck() {
+  state.deck = [...DECK_TEMPLATE];
+  state.discard = [];
+  shuffleArray(state.deck);
+}
 
 function shuffleArray(arr) {
   for (let i = arr.length - 1; i > 0; i--) {
@@ -575,640 +437,443 @@ function shuffleArray(arr) {
   }
 }
 
-function initFullDeck() {
-  state.deck = [...DECK_TEMPLATE];
-  state.discard = [];
-  shuffleArray(state.deck);
-}
-
-function drawCard(isOpen) {
+function drawFromDeck(open) {
   if (state.deck.length === 0) {
     if (state.discard.length > 0) {
       state.deck = [...state.discard];
       state.discard = [];
       shuffleArray(state.deck);
     } else {
-      initFullDeck();
+      initDeck();
     }
   }
-  return { val: state.deck.pop(), open: isOpen };
+  return { val: state.deck.pop(), open };
 }
 
 function calcSum(hand) {
   return hand.reduce((acc, c) => acc + c.val, 0);
 }
 
-function hostStartMatch() {
-  if (!isHost || state.players.length < 2) return;
+function hostStartGame() {
+  if (state.players.length < 2) return;
   state.started = true;
-  state.roundNumber = 0;
-  initFullDeck();
-  state.players.forEach(p => {
-    p.chips = 20;
-    p.eliminated = false;
-  });
-
-  document.getElementById('lobbyScreen').classList.add('hidden-screen');
-  document.getElementById('gameScreen').classList.remove('hidden-screen');
-  startNewRound();
+  state.round = 0;
+  initDeck();
+  startNextRound();
 }
 
-function getAlivePlayers() {
-  return state.players.filter(p => !p.eliminated);
-}
-
-function getActiveInRoundPlayers() {
-  return state.players.filter(p => !p.eliminated && !p.folded);
-}
-
-function getNextActiveIdx(fromIdx) {
-  const n = state.players.length;
-  for (let step = 1; step <= n; step++) {
-    const idx = (fromIdx + step) % n;
-    const p = state.players[idx];
-    if (!p.eliminated && !p.folded) return idx;
-  }
-  return -1;
-}
-
-function getNextAliveIdx(fromIdx) {
-  const n = state.players.length;
-  for (let step = 1; step <= n; step++) {
-    const idx = (fromIdx + step) % n;
-    if (!state.players[idx].eliminated) return idx;
-  }
-  return 0;
-}
-
-function startNewRound() {
-  if (!isHost) return;
-
-  if (state.phase === 'MATCH_OVER') {
-    state.roundNumber = 0;
-    initFullDeck();
-    state.players.forEach(p => {
-      p.chips = 20;
-      p.eliminated = false;
-    });
-  }
-
+function startNextRound() {
   state.players.forEach(p => {
     p.hand.forEach(c => state.discard.push(c.val));
     p.hand = [];
   });
-  if (state.deck.length < getAlivePlayers().length * 4) {
-    initFullDeck();
+
+  const alivePlayers = state.players.filter(p => p.chips > 0);
+  if (alivePlayers.length <= 1) {
+    state.phase = 'GAME_OVER';
+    state.revealAll = true;
+    const champ = alivePlayers[0] || state.players[0];
+    state.statusText = `🏆 ŞAMPİYON: ${champ.nick} (${champ.chips} Fiş)!`;
+    broadcastSfx('win');
+    syncState();
+    return;
   }
 
-  state.roundNumber++;
-  // Her 10 turda bir zorunlu giriş bahsi (Ante) artar: 1-10 -> 1, 11-20 -> 2, 21-30 -> 3...
-  state.currentAnte = Math.floor((state.roundNumber - 1) / 10) + 1;
-
-  state.showdownReveal = false;
+  state.round++;
+  state.ante = Math.floor((state.round - 1) / 10) + 1;
   state.pot = 0;
+  state.revealAll = false;
+  state.target = Math.floor(Math.random() * 12) + 1;
 
-  if (state.roundNumber === 1) {
-    state.firstActorIdx = 0;
-  } else {
-    state.firstActorIdx = getNextAliveIdx(state.firstActorIdx);
-  }
-  state.turnIdx = state.firstActorIdx;
+  do {
+    state.firstSeatIdx = (state.firstSeatIdx + 1) % state.players.length;
+  } while (state.players[state.firstSeatIdx].chips <= 0);
 
-  // Zorunlu giriş bahsi (fişi Ante'den az olan varsa elindeki tüm fişle girer)
   state.players.forEach(p => {
-    if (!p.eliminated) {
-      const antePaid = Math.min(p.chips, state.currentAnte);
-      p.chips -= antePaid;
-      state.pot += antePaid;
-      p.hand = [drawCard(false), drawCard(false), drawCard(false)];
-      p.opened = false;
-      p.folded = false;
-      p.stayed = false;
+    if (p.chips <= 0) {
+      p.folded = true;
+      p.stayed = true;
+      p.choseOpen = true;
       p.roundBet = 0;
-      p.actedInBet = false;
+      return;
     }
+    const antePaid = Math.min(state.ante, p.chips);
+    p.chips -= antePaid;
+    state.pot += antePaid;
+    p.folded = false;
+    p.stayed = false;
+    p.choseOpen = false;
+    p.roundBet = 0;
+    p.hand = [drawFromDeck(false), drawFromDeck(false), drawFromDeck(false)];
   });
 
-  state.target = Math.floor(Math.random() * 12) + 1;
   state.phase = 'CHOOSE_OPEN';
-  state.lastSfx = 'dice';
-
-  state.bannerMsg = `Açık koyacağınız 1 kartı seçin.`;
-  broadcastGameState();
+  state.statusText = `Hedef Zar: ${state.target} — Tüm oyuncular masaya açık koyacağı 1 kartı seçiyor...`;
+  broadcastSfx('dice');
+  syncState();
 }
 
-function sendAction(actionObj) {
-  ensureAudio();
-  if (isHost) {
-    handlePlayerAction(myId, actionObj);
-  } else {
-    hostConn.send({ type: 'ACTION', action: actionObj });
-  }
-}
-
-function handlePlayerAction(playerId, act) {
+function processPlayerAction(playerId, data) {
   const pIdx = state.players.findIndex(p => p.id === playerId);
   if (pIdx === -1) return;
   const player = state.players[pIdx];
 
-  if (state.phase === 'CHOOSE_OPEN' && act.type === 'SELECT_OPEN') {
-    if (!player.eliminated && !player.opened && player.hand[act.idx]) {
-      player.hand[act.idx].open = true;
-      player.opened = true;
-      state.lastSfx = 'card';
+  if (state.phase === 'CHOOSE_OPEN' && data.action === 'SELECT_OPEN') {
+    if (player.folded || player.choseOpen) return;
+    const cardIdx = data.cardIdx;
+    if (player.hand[cardIdx]) {
+      player.hand[cardIdx].open = true;
+      player.choseOpen = true;
+      broadcastSfx('card');
     }
-
-    const alive = getAlivePlayers();
-    if (alive.every(p => p.opened)) {
+    if (state.players.every(p => p.folded || p.choseOpen)) {
       beginBettingPhase('BET_1');
     } else {
-      const left = alive.filter(p => !p.opened).length;
-      state.bannerMsg = `Kart seçimi bekleniyor (${left} kişi kaldı)...`;
-      broadcastGameState();
+      syncState();
     }
     return;
   }
 
-  if (state.turnIdx !== pIdx) return;
+  if (pIdx !== state.turnSeatIdx) return;
 
   if (state.phase === 'BET_1' || state.phase === 'BET_2') {
-    if (act.type === 'FOLD') {
+    if (data.action === 'FOLD') {
       player.folded = true;
-      player.actedInBet = true;
-      state.lastSfx = 'card';
-
-      const active = getActiveInRoundPlayers();
-      if (active.length === 1) {
-        const winner = active[0];
-        const wonPot = state.pot;
-        winner.chips += wonPot;
+      const remaining = state.players.filter(p => !p.folded);
+      if (remaining.length === 1) {
+        const winner = remaining[0];
+        winner.chips += state.pot;
+        state.statusText = `🏳️ Herkes çekildi! Kapalı kartlar gösterilmeden ${winner.nick} ${state.pot} fiş kazandı.`;
         state.pot = 0;
-        state.showdownReveal = false;
-        state.lastSfx = 'win';
-        finalizeRound(`<strong>${winner.nick}</strong> kazandı (+${wonPot} fiş).`);
+        state.phase = 'SHOWDOWN';
+        state.revealAll = false;
+        broadcastSfx('win');
+        syncState();
         return;
       }
+      advanceBettingTurn();
+    } else if (data.action === 'BET_OR_CALL') {
+      const targetBet = Math.max(state.highestBet, data.amount || 1);
+      const needed = targetBet - player.roundBet;
+      const actualPay = Math.min(needed, player.chips);
+      player.chips -= actualPay;
+      player.roundBet += actualPay;
+      state.pot += actualPay;
+      broadcastSfx('chip');
 
-      advanceBettingTurn(`<strong>${player.nick}</strong> çekildi.`);
-      return;
-    }
-
-    if (act.type === 'OPEN_BET') {
-      const amt = act.amount;
-      player.chips -= amt;
-      player.roundBet += amt;
-      state.pot += amt;
-      state.highestBet = player.roundBet;
-      state.players.forEach(p => { if (!p.eliminated && !p.folded) p.actedInBet = false; });
-      player.actedInBet = true;
-      state.lastSfx = 'chip';
-
-      advanceBettingTurn(`<strong>${player.nick}</strong> ${amt} fiş bahis yaptı.`);
-      return;
-    }
-
-    if (act.type === 'CALL') {
-      const toCall = Math.min(state.highestBet - player.roundBet, player.chips);
-      player.chips -= toCall;
-      player.roundBet += toCall;
-      state.pot += toCall;
-      player.actedInBet = true;
-      state.lastSfx = 'chip';
-
-      advanceBettingTurn(`<strong>${player.nick}</strong> gördü (${toCall} fiş).`);
-      return;
-    }
-
-    if (act.type === 'RAISE') {
-      const callPart = Math.min(state.highestBet - player.roundBet, player.chips);
-      const raiseExtra = act.raiseExtra;
-      const totalPut = callPart + raiseExtra;
-
-      player.chips -= totalPut;
-      player.roundBet += totalPut;
-      state.pot += totalPut;
-      state.highestBet = player.roundBet;
-
-      state.players.forEach(p => { if (!p.eliminated && !p.folded) p.actedInBet = false; });
-      player.actedInBet = true;
-      state.lastSfx = 'chip';
-
-      advanceBettingTurn(`<strong>${player.nick}</strong> bahsi ${state.highestBet} fişe artırdı.`);
-      return;
-    }
-  }
-
-  if (state.phase === 'HIT_LOOP') {
-    let msg = '';
-    if (act.type === 'HIT') {
-      const card = drawCard(true);
-      player.hand.push(card);
-      state.lastSfx = 'card';
-      msg = `<strong>${player.nick}</strong> Hit (${card.val}).`;
-    } else if (act.type === 'STAY') {
-      player.stayed = true;
-      state.lastSfx = 'card';
-      msg = `<strong>${player.nick}</strong> Stay.`;
-    }
-
-    const active = getActiveInRoundPlayers();
-    if (active.every(p => p.stayed)) {
-      beginBettingPhase('BET_2', msg);
-      return;
-    }
-
-    let nextIdx = getNextActiveIdx(pIdx);
-    while (state.players[nextIdx].stayed) {
-      nextIdx = getNextActiveIdx(nextIdx);
-    }
-    state.turnIdx = nextIdx;
-    const nextPlayer = state.players[nextIdx];
-    state.bannerMsg = `${msg} Sıra: <strong>${nextPlayer.nick}</strong>`;
-    broadcastGameState();
-  }
-}
-
-function beginBettingPhase(phaseName, prefixMsg = '') {
-  const active = getActiveInRoundPlayers();
-  const playersWithChips = active.filter(p => p.chips > 0);
-  if (playersWithChips.length <= 1) {
-    if (phaseName === 'BET_1') {
-      beginHitLoop(prefixMsg);
-    } else {
-      resolveShowdown();
+      if (player.roundBet > state.highestBet) {
+        state.highestBet = player.roundBet;
+        state.lastRaiserIdx = pIdx;
+      }
+      advanceBettingTurn();
     }
     return;
   }
 
+  if (state.phase === 'HIT_STAY') {
+    if (data.action === 'HIT') {
+      player.hand.push(drawFromDeck(true));
+      broadcastSfx('card');
+      advanceHitStayTurn();
+    } else if (data.action === 'STAY') {
+      player.stayed = true;
+      advanceHitStayTurn();
+    }
+  }
+}
+
+function beginBettingPhase(phaseName) {
   state.phase = phaseName;
   state.highestBet = 0;
-  state.players.forEach(p => {
-    p.roundBet = 0;
-    p.actedInBet = false;
-  });
+  state.lastRaiserIdx = -1;
+  state.players.forEach(p => p.roundBet = 0);
 
-  let starterIdx = state.firstActorIdx;
-  if (state.players[starterIdx].eliminated || state.players[starterIdx].folded || state.players[starterIdx].chips === 0) {
-    starterIdx = getNextActiveIdx(starterIdx);
-    while (state.players[starterIdx].chips === 0) {
-      starterIdx = getNextActiveIdx(starterIdx);
-    }
-  }
-  state.turnIdx = starterIdx;
-  const starter = state.players[starterIdx];
-  const label = phaseName === 'BET_1' ? '1. Bahis' : 'Son Bahis';
-  const prefix = prefixMsg ? `${prefixMsg} • ` : '';
-  state.bannerMsg = `${prefix}${label} — Sıra: <strong>${starter.nick}</strong>`;
-  broadcastGameState();
-}
-
-function advanceBettingTurn(lastActionMsg) {
-  const active = getActiveInRoundPlayers();
-  const everyoneSettled = active.every(p => {
-    if (p.chips === 0) return true;
-    return p.actedInBet && p.roundBet === state.highestBet;
-  });
-
-  if (everyoneSettled) {
-    if (state.phase === 'BET_1') {
-      beginHitLoop(lastActionMsg);
-    } else {
-      resolveShowdown();
-    }
+  const canBetPlayers = state.players.filter(p => !p.folded && p.chips > 0);
+  if (canBetPlayers.length <= 1) {
+    if (phaseName === 'BET_1') beginHitStayPhase();
+    else resolveShowdown();
     return;
   }
 
-  let nextIdx = getNextActiveIdx(state.turnIdx);
-  let safety = 0;
-  while ((state.players[nextIdx].chips === 0 || (state.players[nextIdx].actedInBet && state.players[nextIdx].roundBet === state.highestBet)) && safety < 10) {
-    nextIdx = getNextActiveIdx(nextIdx);
-    safety++;
+  let idx = state.firstSeatIdx;
+  while (state.players[idx].folded || state.players[idx].chips <= 0) {
+    idx = (idx + 1) % state.players.length;
   }
-  state.turnIdx = nextIdx;
-  const nextPlayer = state.players[nextIdx];
-  state.bannerMsg = `${lastActionMsg} Sıra: <strong>${nextPlayer.nick}</strong>`;
-  broadcastGameState();
+  state.turnSeatIdx = idx;
+  state.statusText = `${phaseName === 'BET_1' ? '1. Bahis Turu' : 'Final Bahis Turu'} — Sıra: ${state.players[idx].nick}`;
+  broadcastSfx('turn');
+  syncState();
 }
 
-function beginHitLoop(prefixMsg = '') {
-  state.phase = 'HIT_LOOP';
-  state.players.forEach(p => { p.stayed = false; });
+function advanceBettingTurn() {
+  const n = state.players.length;
+  let nextIdx = (state.turnSeatIdx + 1) % n;
+  let checked = 0;
 
-  let starterIdx = state.firstActorIdx;
-  if (state.players[starterIdx].eliminated || state.players[starterIdx].folded) {
-    starterIdx = getNextActiveIdx(starterIdx);
-  }
-  state.turnIdx = starterIdx;
-  const starter = state.players[starterIdx];
-  const prefix = prefixMsg ? `${prefixMsg} • ` : '';
-  state.bannerMsg = `${prefix}Hit / Stay — Sıra: <strong>${starter.nick}</strong>`;
-  broadcastGameState();
-}
-
-function checkTurnAfterDisconnect(disconnectedId) {
-  const active = getActiveInRoundPlayers();
-  if (active.length <= 1 && state.phase !== 'IDLE' && state.phase !== 'MATCH_OVER') {
-    if (active.length === 1) {
-      active[0].chips += state.pot;
-      state.pot = 0;
-      finalizeRound(`<strong>${active[0].nick}</strong> kazandı.`);
+  while (checked < n) {
+    const p = state.players[nextIdx];
+    if (!p.folded && p.chips > 0) {
+      if (state.highestBet === 0 || p.roundBet < state.highestBet) {
+        if (nextIdx === state.lastRaiserIdx && state.highestBet > 0) break;
+        state.turnSeatIdx = nextIdx;
+        state.statusText = `${state.phase === 'BET_1' ? '1. Bahis' : 'Final Bahis'} — Sıra: ${p.nick}`;
+        broadcastSfx('turn');
+        syncState();
+        return;
+      }
+      if (nextIdx === state.lastRaiserIdx) break;
     }
+    nextIdx = (nextIdx + 1) % n;
+    checked++;
+  }
+
+  if (state.phase === 'BET_1') {
+    beginHitStayPhase();
+  } else {
+    resolveShowdown();
+  }
+}
+
+function beginHitStayPhase() {
+  state.phase = 'HIT_STAY';
+  state.players.forEach(p => { if (!p.folded) p.stayed = false; });
+
+  let idx = state.firstSeatIdx;
+  while (state.players[idx].folded) {
+    idx = (idx + 1) % state.players.length;
+  }
+  state.turnSeatIdx = idx;
+  state.statusText = `Kart İsteme (Hit / Stay) — Sıra: ${state.players[idx].nick}`;
+  broadcastSfx('turn');
+  syncState();
+}
+
+function advanceHitStayTurn() {
+  const activeNotStayed = state.players.filter(p => !p.folded && !p.stayed);
+  if (activeNotStayed.length === 0) {
+    beginBettingPhase('BET_2');
     return;
   }
-  if (state.players[state.turnIdx] && state.players[state.turnIdx].id === disconnectedId) {
-    state.turnIdx = getNextActiveIdx(state.turnIdx);
+
+  const n = state.players.length;
+  let nextIdx = (state.turnSeatIdx + 1) % n;
+  while (state.players[nextIdx].folded || state.players[nextIdx].stayed) {
+    nextIdx = (nextIdx + 1) % n;
   }
+  state.turnSeatIdx = nextIdx;
+  state.statusText = `Kart İsteme (Hit / Stay) — Sıra: ${state.players[nextIdx].nick}`;
+  broadcastSfx('turn');
+  syncState();
 }
 
+// ORİJİNAL BUST KURALI + 3+ KİŞİ EŞİTLİK BÖLÜŞÜMÜ + ÖNCELİK SIRASINA GÖRE KALAN FİŞ
 function resolveShowdown() {
-  state.showdownReveal = true;
-  state.lastSfx = 'win';
-  const active = getActiveInRoundPlayers();
-  const wonPot = state.pot;
+  state.phase = 'SHOWDOWN';
+  state.revealAll = true;
 
-  let bestDist = Infinity;
-  let bestCardCount = -1;
+  const contenders = state.players.filter(p => !p.folded);
+  contenders.forEach(p => {
+    p.finalSum = calcSum(p.hand);
+    p.isBust = p.finalSum > state.target;
+    p.absDiff = Math.abs(state.target - p.finalSum);
+  });
 
-  active.forEach(p => {
-    const dist = Math.abs(state.target - calcSum(p.hand));
-    if (dist < bestDist || (dist === bestDist && p.hand.length > bestCardCount)) {
-      bestDist = dist;
-      bestCardCount = p.hand.length;
+  // Hedef sayıyı geçmeyenler varsa sadece onlar değerlendirilir; herkes geçtiyse en az geçen kazanır
+  const nonBust = contenders.filter(p => !p.isBust);
+  const eligible = nonBust.length > 0 ? nonBust : contenders;
+
+  const bestDiff = Math.min(...eligible.map(p => p.absDiff));
+  const bestDiffGroup = eligible.filter(p => p.absDiff === bestDiff);
+
+  // Eşitlik bozma: En çok kartı olan kazanır
+  const maxCards = Math.max(...bestDiffGroup.map(p => p.hand.length));
+  const winners = bestDiffGroup.filter(p => p.hand.length === maxCards);
+
+  // Kazananları o turun ilk konuşma önceliği sırasına göre diz
+  const n = state.players.length;
+  winners.sort((a, b) => {
+    const idxA = state.players.findIndex(p => p.id === a.id);
+    const idxB = state.players.findIndex(p => p.id === b.id);
+    const orderA = (idxA - state.firstSeatIdx + n) % n;
+    const orderB = (idxB - state.firstSeatIdx + n) % n;
+    return orderA - orderB;
+  });
+
+  // Potu eşit bölüştür; kalan fişleri ilk konuşma önceliği sırasıyla 1'er 1'er dağıt
+  const baseShare = Math.floor(state.pot / winners.length);
+  let remainder = state.pot % winners.length;
+
+  const rewardDetails = [];
+  winners.forEach(w => {
+    let gain = baseShare;
+    if (remainder > 0) {
+      gain += 1;
+      remainder -= 1;
     }
+    w.chips += gain;
+    rewardDetails.push(`${w.nick} (+${gain})`);
   });
 
-  const winners = active.filter(p => {
-    const dist = Math.abs(state.target - calcSum(p.hand));
-    return dist === bestDist && p.hand.length === bestCardCount;
-  });
-
-  const share = Math.floor(wonPot / winners.length);
-  const remainder = wonPot % winners.length;
-  winners.forEach((w, idx) => {
-    w.chips += share + (idx === 0 ? remainder : 0);
-  });
-  state.pot = 0;
-
-  let resText = '';
   if (winners.length === 1) {
     const w = winners[0];
-    resText = `🏆 <strong>${w.nick}</strong> kazandı! (${calcSum(w.hand)} • +${wonPot} fiş)`;
+    state.statusText = `🏆 Kazanan: ${w.nick} (Toplam: ${w.finalSum}, Kart: ${w.hand.length}) — +${state.pot} Fiş!`;
   } else {
-    const names = winners.map(w => w.nick).join(', ');
-    resText = `🤝 <strong>${names}</strong> potu bölüştü (+${wonPot} fiş).`;
+    state.statusText = `⚖️ ${winners.length} Kişilik Eşitlik! Pot öncelik sırasıyla bölüşüldü: ${rewardDetails.join(', ')}`;
   }
 
-  finalizeRound(resText);
+  state.pot = 0;
+  broadcastSfx('win');
+  syncState();
 }
 
-function finalizeRound(summaryMsg) {
-  let elimMsgs = [];
-  state.players.forEach(p => {
-    if (!p.eliminated && p.chips <= 0) {
-      p.eliminated = true;
-      elimMsgs.push(`${p.nick} elendi.`);
-    }
-  });
-
-  const alive = getAlivePlayers();
-  if (alive.length <= 1) {
-    state.phase = 'MATCH_OVER';
-    const champ = alive[0] || state.players[0];
-    state.bannerMsg = `${summaryMsg}<br>👑 <strong>ŞAMPİYON: ${champ.nick} (${champ.chips} Fiş)</strong>`;
-  } else {
-    state.phase = 'IDLE';
-    const extra = elimMsgs.length > 0 ? ` (${elimMsgs.join(' ')})` : '';
-    state.bannerMsg = `${summaryMsg}${extra}`;
-  }
-
-  broadcastGameState();
-}
-
-function broadcastGameState() {
-  state.players.forEach(viewer => {
-    const view = buildViewFor(viewer.id);
-    if (viewer.id === myId) {
-      renderClientView(view);
-    } else if (guestConns[viewer.id] && guestConns[viewer.id].open) {
-      guestConns[viewer.id].send({ type: 'STATE_SYNC', view: view });
-    }
-  });
-  state.lastSfx = '';
-}
-
-function buildViewFor(viewerId) {
-  const me = state.players.find(p => p.id === viewerId);
-  const currentTurnPlayer = state.players[state.turnIdx];
-  const firstActorPlayer = state.players[state.firstActorIdx];
-
-  const opponents = state.players.filter(p => p.id !== viewerId).map(opp => {
-    const safeHand = opp.hand.map(c => {
-      if (c.open || state.showdownReveal) {
-        return { val: c.val, open: c.open, revealed: true };
-      }
-      return { val: null, open: false, revealed: false };
-    });
-    return {
-      id: opp.id,
-      nick: opp.nick,
-      chips: opp.chips,
-      hand: safeHand,
-      folded: opp.folded,
-      stayed: opp.stayed,
-      eliminated: opp.eliminated,
-      roundBet: opp.roundBet,
-      isTurn: (currentTurnPlayer && currentTurnPlayer.id === opp.id && state.phase !== 'IDLE' && state.phase !== 'MATCH_OVER'),
-      isFirstActor: (firstActorPlayer && firstActorPlayer.id === opp.id && state.roundNumber > 0)
-    };
-  });
-
+function buildSanitizedPayloadFor(viewerId) {
   return {
-    me: {
-      id: me.id,
-      nick: me.nick,
-      chips: me.chips,
-      hand: me.hand,
-      opened: me.opened,
-      folded: me.folded,
-      stayed: me.stayed,
-      eliminated: me.eliminated,
-      roundBet: me.roundBet,
-      isTurn: (currentTurnPlayer && currentTurnPlayer.id === me.id && state.phase !== 'IDLE' && state.phase !== 'MATCH_OVER'),
-      isFirstActor: (firstActorPlayer && firstActorPlayer.id === me.id && state.roundNumber > 0)
-    },
-    opponents: opponents,
-    pot: state.pot,
+    round: state.round,
+    ante: state.ante,
     target: state.target,
-    highestBet: state.highestBet,
-    deckCount: state.deck.length,
-    roundNumber: state.roundNumber,
-    currentAnte: state.currentAnte,
+    pot: state.pot,
     phase: state.phase,
-    showdownReveal: state.showdownReveal,
-    bannerMsg: state.bannerMsg,
-    sfx: state.lastSfx,
-    isHostViewer: (viewerId === myId)
+    firstSeatIdx: state.firstSeatIdx,
+    turnSeatIdx: state.turnSeatIdx,
+    highestBet: state.highestBet,
+    statusText: state.statusText,
+    revealAll: state.revealAll,
+    isHost: viewerId === myId,
+    myId: viewerId,
+    players: state.players.map((p, idx) => ({
+      id: p.id,
+      nick: p.nick,
+      chips: p.chips,
+      folded: p.folded,
+      stayed: p.stayed,
+      roundBet: p.roundBet,
+      choseOpen: p.choseOpen,
+      isFirstActor: idx === state.firstSeatIdx,
+      isCurrentTurn: idx === state.turnSeatIdx,
+      hand: p.hand.map(c => {
+        const visible = state.revealAll || c.open || p.id === viewerId;
+        return { val: visible ? c.val : null, open: c.open };
+      })
+    }))
   };
 }
 
-// --- ARAYÜZ ÇİZİMİ ---
+function syncState() {
+  renderClientState(buildSanitizedPayloadFor(myId));
+  Object.entries(connections).forEach(([cid, conn]) => {
+    conn.send({ type: 'STATE', payload: buildSanitizedPayloadFor(cid) });
+  });
+}
 
-function renderClientView(v) {
-  // Ses tetikleyicileri
-  if (v.sfx) playSound(v.sfx);
-  if (v.me.isTurn && !prevTurnState) {
-    playSound('turn');
-  }
-  prevTurnState = v.me.isTurn;
+function renderClientState(data) {
+  document.getElementById('lobbyScreen').classList.add('hidden-el');
+  document.getElementById('gameScreen').classList.remove('hidden-el');
 
-  document.getElementById('myNickLabel').textContent = v.me.nick;
-  document.getElementById('myChips').textContent = v.me.chips;
-  document.getElementById('targetVal').textContent = v.target || '-';
-  document.getElementById('potVal').textContent = v.pot;
-  document.getElementById('roundAnteLabel').textContent = `Tur ${v.roundNumber} • Ante ${v.currentAnte}`;
-  document.getElementById('deckBadge').textContent = `Deste: ${v.deckCount}`;
+  document.getElementById('roundStat').textContent = `Tur ${data.round} • ${data.ante} Fiş`;
+  document.getElementById('targetStat').textContent = data.target;
+  document.getElementById('potStat').textContent = data.pot;
+  document.getElementById('statusMsg').textContent = data.statusText;
 
-  // Rakipler
   const oppGrid = document.getElementById('opponentsGrid');
+  const myArea = document.getElementById('myPlayerArea');
   oppGrid.innerHTML = '';
-  v.opponents.forEach(opp => {
-    const zone = document.createElement('div');
-    zone.className = 'player-zone' + (opp.isTurn ? ' active-turn' : '') + ((opp.folded || opp.eliminated) ? ' folded-zone' : '');
+  myArea.innerHTML = '';
 
-    let tags = '';
-    if (opp.eliminated) tags += `<span class="tag tag-out">ELENDİ</span>`;
-    else if (opp.folded) tags += `<span class="tag tag-fold">ÇEKİLDİ</span>`;
-    else {
-      if (opp.isFirstActor) tags += `<span class="tag tag-first">1. Söz</span>`;
-      if (opp.stayed) tags += `<span class="tag tag-stay">STAY</span>`;
-    }
+  const me = data.players.find(p => p.id === data.myId);
 
-    let scoreInfo = '';
-    if (opp.hand.length > 0) {
-      if (v.showdownReveal && !opp.folded && !opp.eliminated) {
-        const s = opp.hand.reduce((a, b) => a + b.val, 0);
-        scoreInfo = `Toplam: ${s}`;
-      } else {
-        const openSum = opp.hand.filter(c => c.open).reduce((a, b) => a + b.val, 0);
-        scoreInfo = `Açık: ${openSum}`;
-      }
-    }
+  data.players.forEach(p => {
+    const isMe = p.id === data.myId;
+    const box = document.createElement('div');
+    const isActive = (data.phase === 'BET_1' || data.phase === 'BET_2' || data.phase === 'HIT_STAY') && p.isCurrentTurn && !p.folded;
+    box.className = 'player-card-box' + (isMe ? ' my-box' : '') + (isActive ? ' active-turn' : '') + (p.folded ? ' folded' : '');
 
-    const cardsHTML = opp.hand.map(c => {
-      if (c.revealed) {
-        const neg = c.val < 0 ? 'neg' : '';
-        const dot = c.open ? '<span class="card-dot"></span>' : '';
-        return `<div class="card">${dot}<span class="${neg}">${c.val}</span></div>`;
-      }
-      return `<div class="card hidden">?</div>`;
-    }).join('');
+    let badgeHTML = '';
+    if (p.folded) badgeHTML = `<span class="p-badge fold">Pas / Elenmiş</span>`;
+    else if (isActive) badgeHTML = `<span class="p-badge turn">Sıra Onda</span>`;
+    else if (data.phase === 'HIT_STAY' && p.stayed) badgeHTML = `<span class="p-badge stay">Stay</span>`;
+    else if (p.isFirstActor) badgeHTML = `<span class="p-badge">İlk Söz</span>`;
 
-    zone.innerHTML = `
-      <div class="zone-header">
-        <span><strong>${opp.nick}</strong>${tags}</span>
-        <span style="color:var(--green); font-weight:700;">${opp.chips} Fiş</span>
+    const visibleSum = p.hand.filter(c => c.val !== null).reduce((a, b) => a + b.val, 0);
+    const bustWarning = (isMe || data.revealAll) && visibleSum > data.target ? ' (YANDI!)' : '';
+    let subRight = isMe
+      ? `Toplam: ${visibleSum}${bustWarning}`
+      : (data.revealAll ? `Toplam: ${visibleSum}${bustWarning}` : `Açık Toplam: ${visibleSum}`);
+
+    box.innerHTML = `
+      <div class="p-header">
+        <div class="p-name">${isMe ? '👤' : '🎭'} ${p.nick} ${badgeHTML}</div>
+        <div>🪙 <strong>${p.chips}</strong></div>
       </div>
-      <div class="zone-sub">
-        <span>${scoreInfo}</span>
-        <span>Bahis: ${opp.roundBet}</span>
+      <div class="p-sub">
+        <span>Tur Bahsi: ${p.roundBet}</span>
+        <span>${subRight}</span>
       </div>
-      <div class="cards-row">${cardsHTML}</div>
     `;
-    oppGrid.appendChild(zone);
+
+    const row = document.createElement('div');
+    row.className = 'cards-row';
+    p.hand.forEach((c, cIdx) => {
+      const cardEl = document.createElement('div');
+      if (c.val === null) {
+        cardEl.className = 'card hidden';
+        cardEl.textContent = '?';
+      } else {
+        const canPick = isMe && data.phase === 'CHOOSE_OPEN' && !p.choseOpen && !c.open;
+        cardEl.className = 'card' + (canPick ? ' selectable' : '');
+        const tag = c.open
+          ? `<span class="card-tag tag-open">Açık</span>`
+          : `<span class="card-tag tag-closed">${data.revealAll ? 'Açıldı' : 'Kapalı'}</span>`;
+        const valSpan = `<span class="${c.val < 0 ? 'neg' : ''}">${c.val}</span>`;
+        cardEl.innerHTML = `${tag}${valSpan}`;
+        if (canPick) {
+          cardEl.onclick = () => sendAction({ action: 'SELECT_OPEN', cardIdx: cIdx });
+        }
+      }
+      row.appendChild(cardEl);
+    });
+
+    box.appendChild(row);
+    if (isMe) myArea.appendChild(box);
+    else oppGrid.appendChild(box);
   });
 
-  // Kendi bölgem
-  const myZone = document.getElementById('myZoneBox');
-  myZone.className = 'player-zone my-zone' + (v.me.isTurn ? ' active-turn' : '') + ((v.me.folded || v.me.eliminated) ? ' folded-zone' : '');
-  document.getElementById('myZoneTitle').textContent = v.me.nick;
+  const btnArea = document.getElementById('actionButtons');
+  btnArea.innerHTML = '';
 
-  let myTags = '';
-  if (v.me.eliminated) myTags += `<span class="tag tag-out">ELENDİN</span>`;
-  else if (v.me.folded) myTags += `<span class="tag tag-fold">ÇEKİLDİN</span>`;
-  else {
-    if (v.me.isFirstActor) myTags += `<span class="tag tag-first">1. Söz</span>`;
-    if (v.me.stayed) myTags += `<span class="tag tag-stay">STAY</span>`;
-  }
-  document.getElementById('myTags').innerHTML = myTags;
+  if (!me) return;
 
-  const myCardsEl = document.getElementById('myCards');
-  myCardsEl.innerHTML = '';
-  const canPickOpen = (v.phase === 'CHOOSE_OPEN' && !v.me.opened && !v.me.eliminated);
-  v.me.hand.forEach((c, idx) => {
-    const el = document.createElement('div');
-    el.className = 'card' + (canPickOpen ? ' selectable' : '');
-    const neg = c.val < 0 ? 'neg' : '';
-    const dot = c.open ? '<span class="card-dot"></span>' : '';
-    el.innerHTML = `${dot}<span class="${neg}">${c.val}</span>`;
-    if (canPickOpen) {
-      el.onclick = () => sendAction({ type: 'SELECT_OPEN', idx: idx });
+  if (data.phase === 'CHOOSE_OPEN' && !me.folded && !me.choseOpen) {
+    btnArea.innerHTML = `<span style="color:var(--accent); font-size:0.88rem;">Masaya açık koymak istediğin kartın üzerine tıkla.</span>`;
+  } else if ((data.phase === 'BET_1' || data.phase === 'BET_2') && me.isCurrentTurn && !me.folded) {
+    const toCall = Math.max(0, data.highestBet - me.roundBet);
+
+    if (toCall > 0) {
+      const callAmt = Math.min(toCall, me.chips);
+      btnArea.innerHTML += `<button class="btn-green" onclick="sendAction({action:'BET_OR_CALL', amount:${data.highestBet}})">Görüyorum (${callAmt} Fiş)</button>`;
     }
-    myCardsEl.appendChild(el);
-  });
 
-  if (v.me.hand.length > 0) {
-    const s = calcSum(v.me.hand);
-    document.getElementById('myInfo').textContent = `Toplam: ${s} • Bahis: ${v.me.roundBet}`;
-  } else {
-    document.getElementById('myInfo').textContent = ``;
-  }
-
-  // Kontroller
-  const statusEl = document.getElementById('statusMsg');
-  const btnEl = document.getElementById('actionButtons');
-  statusEl.innerHTML = v.bannerMsg;
-  btnEl.innerHTML = '';
-
-  if (v.phase === 'IDLE' || v.phase === 'MATCH_OVER') {
-    if (v.isHostViewer) {
-      const nextAnte = Math.floor(v.roundNumber / 10) + 1;
-      const btnText = v.phase === 'MATCH_OVER' ? 'Yeni Maç' : `Sonraki Tur (${nextAnte} Fiş Ante)`;
-      btnEl.innerHTML = `<button class="btn-primary" onclick="startNewRound()">${btnText}</button>`;
-    }
-    return;
-  }
-
-  if ((v.phase === 'BET_1' || v.phase === 'BET_2') && v.me.isTurn && !v.me.folded && !v.me.eliminated) {
-    const toCall = v.highestBet - v.me.roundBet;
-
-    if (toCall <= 0) {
-      const maxBet = v.me.chips;
-      btnEl.innerHTML = `
-        <div class="bet-slider-box">
-          <input type="range" id="betSlider" min="1" max="${maxBet}" value="1" oninput="document.getElementById('betLbl').textContent=this.value">
-          <button class="btn-primary" onclick="sendAction({type:'OPEN_BET', amount: parseInt(document.getElementById('betSlider').value)})">
-            Bahis (<span id="betLbl">1</span>)
+    if (me.chips > toCall) {
+      const startRaise = toCall + 1;
+      btnArea.innerHTML += `
+        <div style="display:flex; align-items:center; gap:6px;">
+          <input type="range" id="raiseSlider" min="${startRaise}" max="${me.chips}" value="${startRaise}" oninput="document.getElementById('raiseLbl').textContent=this.value">
+          <button class="btn-primary" onclick="sendAction({action:'BET_OR_CALL', amount: parseInt(document.getElementById('raiseSlider').value, 10) + ${me.roundBet}})">
+            ${toCall > 0 ? 'Artır' : 'Bahis Yap'} (<span id="raiseLbl">${startRaise}</span>)
           </button>
         </div>
-        <button class="btn-red" onclick="sendAction({type:'FOLD'})">Pas</button>
-      `;
-    } else {
-      const actualCall = Math.min(toCall, v.me.chips);
-      const maxExtraRaise = v.me.chips - actualCall;
-      let raiseHTML = '';
-      if (maxExtraRaise > 0) {
-        raiseHTML = `
-          <div class="bet-slider-box">
-            <input type="range" id="raiseSlider" min="1" max="${maxExtraRaise}" value="1" oninput="document.getElementById('raiseLbl').textContent=this.value">
-            <button class="btn-primary" onclick="sendAction({type:'RAISE', raiseExtra: parseInt(document.getElementById('raiseSlider').value)})">
-              Artır (+<span id="raiseLbl">1</span>)
-            </button>
-          </div>`;
-      }
-      btnEl.innerHTML = `
-        <button class="btn-green" onclick="sendAction({type:'CALL'})">Gör (${actualCall})</button>
-        ${raiseHTML}
-        <button class="btn-red" onclick="sendAction({type:'FOLD'})">Pas</button>
       `;
     }
-    return;
-  }
 
-  if (v.phase === 'HIT_LOOP' && v.me.isTurn && !v.me.stayed && !v.me.folded && !v.me.eliminated) {
-    btnEl.innerHTML = `
-      <button class="btn-green" onclick="sendAction({type:'HIT'})">Hit</button>
-      <button class="btn-primary" onclick="sendAction({type:'STAY'})">Stay</button>
+    btnArea.innerHTML += `<button class="btn-red" onclick="sendAction({action:'FOLD'})">Pas / Çekil</button>`;
+  } else if (data.phase === 'HIT_STAY' && me.isCurrentTurn && !me.folded && !me.stayed) {
+    btnArea.innerHTML = `
+      <button class="btn-primary" onclick="sendAction({action:'HIT'})">Hit (+Açık Kart)</button>
+      <button class="btn-green" onclick="sendAction({action:'STAY'})">Stay</button>
     `;
+  } else if (data.phase === 'SHOWDOWN' && data.isHost) {
+    btnArea.innerHTML = `<button class="btn-primary" onclick="startNextRound()">Sonraki Tura Geç</button>`;
+  } else if (data.phase === 'GAME_OVER' && data.isHost) {
+    btnArea.innerHTML = `<button class="btn-primary" onclick="location.reload()">Yeni Oyun Kur</button>`;
   }
 }
 </script>
